@@ -1,0 +1,1 @@
+export const REFERRAL_ATTRIBUTION_DAYS = 90;

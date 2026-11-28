@@ -1,0 +1,32 @@
+app = "fonqo-api"
+primary_region = "fra"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[deploy]
+  release_command = "npx prisma migrate deploy"
+
+[env]
+  NODE_ENV = "production"
+  PORT = "3000"
+  APP_ORIGINS = "https://fonqo.shop,https://fonqo-web.fly.dev"
+  PUBLIC_APP_URL = "https://fonqo.shop"
+  PUBLIC_API_URL = "https://fonqo.shop"
+  TRUST_PROXY = "1"
+  TELEGRAM_UPDATES_MODE = "webhook"
+  TELEGRAM_BOT_USERNAME = "fonqo_bot"
+  RATE_LIMIT_ENABLED = "true"
+  SWAGGER_ENABLED = "false"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
+
+[checks]
+  [checks.api]
+    type = "tcp"
+    port = 3000
+    interval = "15s"
+    timeout = "3s"
+    grace_period = "30s"

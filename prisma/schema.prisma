@@ -1,0 +1,192 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum TelegramLoginStatus {
+  PENDING
+  CONFIRMED
+  CONSUMED
+  CANCELLED
+}
+
+enum BroadcastStatus {
+  SCHEDULED
+  SENDING
+  COMPLETED
+  CANCELLED
+  FAILED
+}
+
+enum BroadcastDeliveryStatus {
+  PENDING
+  SENDING
+  SENT
+  UNREACHABLE
+  FAILED
+}
+
+model User {
+  id               String    @id @default(uuid(7))
+  telegramId       BigInt    @unique
+  telegramUsername String?
+  firstName        String
+  lastName         String?
+  name             String
+  languageCode     String?
+  locale           String?
+  role             UserRole  @default(USER)
+  lastLoginAt      DateTime?
+  avatarUpdatedAt  DateTime?
+  referredById     String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  avatar     UserAvatar?
+  partner    Partner?
+  referredBy User?               @relation("Referrals", fields: [referredById], references: [id], onDelete: SetNull)
+  referrals  User[]              @relation("Referrals")
+  sessions   Session[]
+  broadcasts Broadcast[]
+  deliveries BroadcastDelivery[]
+
+  @@index([role])
+  @@index([createdAt])
+  @@index([lastLoginAt])
+  @@index([referredById, createdAt])
+}
+
+model Partner {
+  userId      String    @id
+  code        String    @unique
+  createdById String?
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  user   User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  visits ReferralVisit[]
+}
+
+model ReferralVisit {
+  id        String   @id @default(uuid(7))
+  partnerId String
+  createdAt DateTime @default(now())
+
+  partner Partner @relation(fields: [partnerId], references: [userId], onDelete: Cascade)
+
+  @@index([partnerId, createdAt])
+}
+
+model UserAvatar {
+  userId      String   @id
+  contentType String
+  data        Bytes
+  sourceKey   String?
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model TelegramLogin {
+  id                String              @id @default(uuid(7))
+  startTokenHash    String              @unique
+  claimSecretHash   String
+  status            TelegramLoginStatus @default(PENDING)
+  deviceBrowser     String?
+  deviceSystem      String?
+  locale            String?
+  pendingTelegramId BigInt?
+  telegramId        BigInt?
+  telegramUsername  String?
+  firstName         String?
+  lastName          String?
+  languageCode      String?
+  referralCode      String?
+  expiresAt         DateTime
+  confirmedAt       DateTime?
+  consumedAt        DateTime?
+  createdAt         DateTime            @default(now())
+
+  @@index([expiresAt])
+}
+
+model TelegramLoginLink {
+  id               String    @id @default(uuid(7))
+  tokenHash        String    @unique
+  telegramId       BigInt
+  telegramUsername String?
+  firstName        String
+  lastName         String?
+  languageCode     String?
+  expiresAt        DateTime
+  consumedAt       DateTime?
+  createdAt        DateTime  @default(now())
+
+  @@index([expiresAt])
+}
+
+model Session {
+  id         String    @id @default(uuid(7))
+  userId     String
+  tokenHash  String    @unique
+  userAgent  String?
+  expiresAt  DateTime
+  lastUsedAt DateTime  @default(now())
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@index([lastUsedAt])
+}
+
+model Broadcast {
+  id             String          @id @default(uuid(7))
+  requestId      String          @unique
+  createdById    String?
+  status         BroadcastStatus @default(SCHEDULED)
+  audience       Json
+  content        Json
+  scheduledAt    DateTime
+  startedAt      DateTime?
+  finishedAt     DateTime?
+  recipientCount Int             @default(0)
+  failureCode    String?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  createdBy  User?               @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  deliveries BroadcastDelivery[]
+
+  @@index([status, scheduledAt])
+  @@index([createdAt])
+}
+
+model BroadcastDelivery {
+  broadcastId String
+  userId      String
+  status      BroadcastDeliveryStatus @default(PENDING)
+  attempts    Int                     @default(0)
+  errorCode   String?
+  sentAt      DateTime?
+
+  broadcast Broadcast @relation(fields: [broadcastId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([broadcastId, userId])
+  @@index([broadcastId, status])
+  @@index([userId])
+}
