@@ -13,7 +13,7 @@ export class AppError extends Error {
 export const Errors = {
   unauthorized: () => new AppError('unauthorized', 'Увійдіть, щоб продовжити.', 401),
   forbidden: () => new AppError('forbidden', 'У вас немає доступу до цієї дії.', 403),
-  notFound: (message = 'Не вдалося знайти потрібний матеріал.') => new AppError('not_found', message, 404),
+  notFound: (message = 'Не вдалося знайти потрібний ресурс.') => new AppError('not_found', message, 404),
   conflict: (code: string, message: string) => new AppError(code, message, 409),
   invalid: (code: string, message: string, details?: unknown) => new AppError(code, message, 422, details),
   rateLimited: () => new AppError('rate_limited', 'Забагато спроб. Спробуйте трохи пізніше.', 429),
